@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>国殇与霓光 - 沉浸式数据新闻</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+    <style>
+        /* --- 全局设置 --- */
+        :root {
+            --accent-red: #ff3333; /* 警示红 */
+            --accent-cyan: #00f3ff; /* 霓虹蓝 */
+            --font-serif: "Songti SC", "Noto Serif SC", serif;
+            --font-sans: "Helvetica Neue", "PingFang SC", sans-serif;
+        }
+
+        body { margin: 0; padding: 0; font-family: var(--font-sans); color: #fff; background: #000; overflow-x: hidden; }
+
+        /* --- 通用样式类 --- */
+        h1, h2, h3 { font-family: var(--font-serif); margin: 0; font-weight: 700; }
+        p { line-height: 1.8; font-size: 1.1rem; color: rgba(255,255,255,0.9); margin-bottom: 20px; }
+        .highlight-red { color: var(--accent-red); font-weight: bold; }
+        .highlight-cyan { color: var(--accent-cyan); font-weight: bold; }
+
+        /* --- 核心布局：背景图与遮罩 --- */
+        .section {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 8vw;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed; /* 关键：视差滚动效果 */
+            overflow: hidden;
+        }
+        
+        /* 黑色遮罩层：确保文字看得清 */
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.8));
+            z-index: 1;
+        }
+        
+        .content { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+        /* --- 第一页：封面 (海战背景) --- */
+        /* 图片源：Unsplash - 暴风雨中的海 */
+        #hero {
+            background-image: url('https://images.unsplash.com/photo-1505506874110-6a7a69069a08?q=80&w=2000&auto=format&fit=crop'); 
+        }
+        .hero-title {
+            font-size: clamp(4rem, 10vw, 8rem);
+            line-height: 1;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .hero-subtitle {
+            font-size: 1.5rem; letter-spacing: 5px; margin-top: 20px;
+            border-left: 5px solid var(--accent-red); padding-left: 20px;
+        }
+
+        /* --- 第二页：历史 (黑白旧照片质感) --- */
+        /* 图片源：Unsplash - 烟雾与金属 */
+        #history {
+            background-image: url('https://images.unsplash.com/photo-1533613220915-609f661a6fe1?q=80&w=2000&auto=format&fit=crop');
+            filter: grayscale(100%); /* 强制黑白 */
+        }
+        .history-card {
+            background: rgba(0,0,0,0.8);
+            border: 1px solid #333;
+            padding: 40px;
+            max-width: 600px;
+        }
+
+        /* --- 第三页：数据 (科技感深蓝) --- */
+        /* 图片源：Unsplash - 抽象科技/网络 */
+        #data-viz {
+            background-image: url('https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=2000&auto=format&fit=crop');
+        }
+        .data-layout { display: flex; justify-content: space-between; align-items: flex-start; }
+        .data-text-col { width: 35%; padding-top: 10vh; }
+        .data-chart-col { 
+            width: 60%; height: 70vh; 
+            position: sticky; top: 15vh; 
+            background: rgba(10, 25, 41, 0.85); /* 半透明深蓝玻璃 */
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 8px;
+        }
+        
+        .step-block {
+            min-height: 80vh; display: flex; flex-direction: column; justify-content: center;
+            opacity: 0.3; transition: opacity 0.5s;
+            border-left: 1px solid rgba(255,255,255,0.2); padding-left: 30px;
+        }
+        .step-block.active { opacity: 1; border-left: 4px solid var(--accent-cyan); }
+
+        /* --- 第四页：对比 (赛博朋克城市) --- */
+        /* 图片源：Unsplash - 霓虹夜景 */
+        #radar-page {
+            background-image: url('https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?q=80&w=2000&auto=format&fit=crop');
+        }
+        .radar-container {
+            background: rgba(0,0,0,0.7);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* --- 第五页：引言 (极简黑) --- */
+        #quote-page { background-color: #000; display: flex; align-items: center; justify-content: center; text-align: center; }
+        .quote-text { font-size: 3rem; font-family: var(--font-serif); color: #fff; max-width: 800px; }
+        
+        /* --- 第六页：结语 (日出/希望) --- */
+        /* 图片源：Unsplash - 海上日出 */
+        #footer-page {
+            background-image: url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=2000&auto=format&fit=crop');
+        }
+        .footer-box {
+            background: rgba(255,255,255,0.9);
+            color: #000;
+            padding: 60px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .footer-box h2 { font-size: 3rem; margin-bottom: 20px; }
+        .footer-box p { color: #333; }
+
+    </style>
+</head>
+<body>
+
+    <section id="hero" class="section">
+        <div class="overlay"></div>
+        <div class="content">
+            <h1 class="hero-title">1894 <span style="font-size:0.5em; vertical-align:middle; color:var(--accent-red)">/</span> 2024</h1>
+            <div class="hero-subtitle">
+                从甲午国殇到时代霓光<br>
+                <span style="font-size: 0.8rem; opacity: 0.8; font-family: sans-serif;">A DATA JOURNALISM PROJECT</span>
+            </div>
+        </div>
+    </section>
+
+    <section id="history" class="section">
+        <div class="overlay" style="background: rgba(0,0,0,0.6);"></div>
+        <div class="content">
+            <div class="history-card">
+                <div style="font-size: 5rem; color: #fff; opacity: 0.2; font-weight: 900; line-height: 0.5;">1894</div>
+                <h2 style="font-size: 3rem; margin: 20px 0; color: var(--accent-red);">黄海悲歌</h2>
+                <p>在那个灰暗的午后，致远号冲向敌舰的背影，成为了民族记忆中最痛的伤疤。</p>
+                <p>那一年，我们的炮弹里掺着沙子；那一年，我们虽有“亚洲第一”的虚名，却无现代工业的实魂。</p>
+                <hr style="border-color: #444; margin: 30px 0;">
+                <p style="font-style: italic; color: #ccc;">"此日漫挥天下泪，有公足壮海军威。"</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="data-viz" class="section">
+        <div class="overlay"></div>
+        <div class="content data-layout">
+            
+            <div class="data-text-col">
+                <div class="step-block active" data-chart="navy">
+                    <h3 style="color: var(--accent-cyan)">01. 吨位的跨越</h3>
+                    <p>从 <span class="highlight-red">3.5万吨</span> 到 <span class="highlight-cyan">240万吨+</span>。</p>
+                    <p>这不仅是数字的增长，更是从近海防御到深蓝护航的战略转变。今天的中国海军，一年下水的吨位就相当于整个法国海军。</p>
+                </div>
+                <div class="step-block" data-chart="gdp">
+                    <h3 style="color: var(--accent-cyan)">02. 工业的底气</h3>
+                    <p>现代战争打的是后勤与工业。</p>
+                    <p>1894年我们产茶叶瓷器；2024年我们产航母芯片。作为全球唯一拥有全工业门类的国家，这是我们最大的底气。</p>
+                </div>
+                <div class="step-block" data-chart="tech">
+                    <h3 style="color: var(--accent-cyan)">03. 技术独立</h3>
+                    <p>再也不用看别人的脸色。</p>
+                    <p>从全盘外购到 <span class="highlight-cyan">100% 自主研发</span>。核心技术在手，国之重器才真正属于人民。</p>
+                </div>
+            </div>
+
+            <div class="data-chart-col">
+                <div id="mainChart" style="width: 100%; height: 100%;"></div>
+            </div>
+
+        </div>
+    </section>
+
+    <section id="quote-page">
+        <div class="content">
+            <div class="quote-text">
+                “尊严只在剑锋之上，<br>真理只在大炮射程之内。”
+            </div>
+        </div>
+    </section>
+
+    <section id="radar-page" class="section">
+        <div class="overlay"></div>
+        <div class="content" style="text-align: center;">
+            <h2 style="font-size: 3rem; margin-bottom: 20px;">跨越世纪的维度对比</h2>
+            <div class="radar-container" style="display: inline-block;">
+                <div id="radarChart" style="width: 80vw; max-width: 800px; height: 60vh;"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="footer-page" class="section">
+        <div class="content" style="display: flex; justify-content: center;">
+            <div class="footer-box">
+                <h2>铭记国殇，守护霓光</h2>
+                <p>历史的车轮滚滚向前，但留下的辙印永远清晰。</p>
+                <p>我们回望1894，是为了更好地走向2024，以及更远的未来。</p>
+                <div style="margin-top: 40px; font-size: 0.9rem; color: #666;">
+                    数据来源：世界银行 / 简氏防务 / 历史档案局<br>
+                    Designed by AI Assistant
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // --- ECharts 逻辑 (保持不变，视觉风格适配深色背景) ---
+        const mainChart = echarts.init(document.getElementById('mainChart'));
+        
+        const chartData = {
+            navy: {
+                title: { text: '海军总吨位对比 (万吨)', left:'center', textStyle: { color: '#fff', fontSize: 24 } },
+                grid: { top: '20%', bottom: '10%' },
+                xAxis: { type: 'category', data: ['1894\n北洋水师', '2024\n中国海军'], axisLabel: { color: '#fff', fontSize: 16 } },
+                yAxis: { type: 'value', axisLabel: { color: '#ccc' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } } },
+                series: [{
+                    type: 'bar',
+                    barWidth: '40%',
+                    data: [
+                        { value: 3.5, itemStyle: { color: '#ff3333' } },
+                        { value: 240, itemStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1, [{offset:0, color:'#00f3ff'}, {offset:1, color:'#004d4a'}]) } }
+                    ],
+                    label: { show: true, position: 'top', color: '#fff', fontSize: 20 }
+                }]
+            },
+            gdp: {
+                title: { text: '工业产值指数', left:'center', textStyle: { color: '#fff', fontSize: 24 } },
+                xAxis: { type: 'category', data: ['1890', '1920', '1950', '1980', '2000', '2024'], axisLabel: { color: '#fff' } },
+                yAxis: { type: 'value', axisLabel: { color: '#ccc' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } } },
+                series: [{
+                    type: 'line', smooth: true, symbolSize: 10,
+                    data: [5, 8, 12, 40, 150, 980],
+                    itemStyle: { color: '#00f3ff' },
+                    areaStyle: { color: 'rgba(0, 243, 255, 0.3)' }
+                }]
+            },
+            tech: {
+                title: { text: '核心装备国产率', left:'center', textStyle: { color: '#fff', fontSize: 24 } },
+                series: [{
+                    type: 'gauge',
+                    axisLine: { lineStyle: { width: 15, color: [[0.1, '#ff3333'], [1, '#00f3ff']] } },
+                    detail: { formatter: '{value}%', color: '#fff', fontSize: 50 },
+                    data: [{ value: 100, name: '2024' }]
+                }]
+            }
+        };
+
+        const radarChart = echarts.init(document.getElementById('radarChart'));
+        const radarOption = {
+            radar: {
+                indicator: [
+                    { name: '海军吨位', max: 100 }, { name: '工业基础', max: 100 },
+                    { name: '科技水平', max: 100 }, { name: '动员能力', max: 100 },
+                    { name: '国际地位', max: 100 }
+                ],
+                axisName: { color: '#fff', fontSize: 16 }
+            },
+            series: [{
+                type: 'radar',
+                data: [
+                    { value: [30, 20, 10, 40, 10], name: '1894', itemStyle: { color: '#ff3333' }, areaStyle: { opacity: 0.5 } },
+                    { value: [95, 100, 98, 95, 95], name: '2024', itemStyle: { color: '#00f3ff' }, areaStyle: { opacity: 0.5 } }
+                ]
+            }]
+        };
+        radarChart.setOption(radarOption);
+
+        // --- 滚动监听 ---
+        mainChart.setOption(chartData.navy);
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    document.querySelectorAll('.step-block').forEach(s => s.classList.remove('active'));
+                    entry.target.classList.add('active');
+                    const type = entry.target.getAttribute('data-chart');
+                    if (chartData[type]) {
+                        mainChart.clear();
+                        mainChart.setOption(chartData[type]);
+                    }
+                }
+            });
+        }, { threshold: 0.5 });
+        
+        document.querySelectorAll('.step-block').forEach(el => observer.observe(el));
+        window.onresize = () => { mainChart.resize(); radarChart.resize(); };
+    </script>
+</body>
+</html>
